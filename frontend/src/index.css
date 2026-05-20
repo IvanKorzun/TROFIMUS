@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 20% 98%;
+    --foreground: 224 71% 4%;
+    --radius: 1.25rem; /* Более скругленные углы */
+  }
+
+  .dark {
+    /* Основной фон - очень глубокий синий (Midnight) */
+    --background: 222 47% 7%;
+    --foreground: 213 31% 91%;
+
+    /* Карточки - чуть светлее фона */
+    --card: 222 47% 10%;
+    --card-foreground: 213 31% 91%;
+
+    /* Акцент - Теплое Золото (Amber/Gold) */
+    --primary: 38 92% 50%; 
+    --primary-foreground: 222 47% 7%;
+
+    --secondary: 222 47% 15%;
+    --secondary-foreground: 213 31% 91%;
+
+    --muted: 223 47% 15%;
+    --muted-foreground: 215 20% 65%;
+
+    /* Границы - мягкие, не контрастные */
+    --border: 222 47% 18%;
+    --input: 222 47% 18%;
+    --ring: 38 92% 50%;
+  }
+}
+
+@layer base {
+  * {
+    border-color: hsl(var(--border));
+    font-family: 'Inter', system-ui, sans-serif; /* Мягкий шрифт вместо системного */
+  }
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    background-image: radial-gradient(circle at top right, rgba(251, 191, 36, 0.05), transparent); /* Мягкое золотистое свечение в углу */
+  }
+}
+
+/* Красивый золотистый скроллбар */
+.custom-scrollbar::-webkit-scrollbar { width: 5px; }
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.3);
+  border-radius: 10px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: hsl(var(--primary)); }

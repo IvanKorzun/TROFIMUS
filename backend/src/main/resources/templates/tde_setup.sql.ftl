@@ -1,0 +1,26 @@
+USE master;
+GO
+
+IF NOT EXISTS (SELECT * FROM sys.symmetric_keys WHERE name LIKE '%MS_DatabaseMasterKey%')
+BEGIN
+    CREATE MASTER KEY ENCRYPTION BY PASSWORD = '${saPassword}';
+END
+GO
+
+IF NOT EXISTS (SELECT * FROM sys.certificates WHERE name = 'TDE_Cert')
+BEGIN
+    CREATE CERTIFICATE TDE_Cert WITH SUBJECT = 'Lab3 TDE Certificate';
+END
+GO
+
+USE [${dbName}];
+GO
+
+IF NOT EXISTS (SELECT * FROM sys.dm_database_encryption_keys WHERE database_id = DB_ID('${dbName}'))
+BEGIN
+    CREATE DATABASE ENCRYPTION KEY WITH ALGORITHM = AES_256 ENCRYPTION BY SERVER CERTIFICATE TDE_Cert;
+END
+GO
+
+ALTER DATABASE [${dbName}] SET ENCRYPTION ON;
+GO
