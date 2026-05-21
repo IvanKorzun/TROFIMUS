@@ -1,0 +1,50 @@
+version: "3.8"
+
+services:
+  sql-primary:
+    image: mcr.microsoft.com/mssql/server:2019-latest
+    container_name: sql-primary
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=StrongP@ssw0rd!
+      - MSSQL_AGENT_ENABLED=true
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql-primary-data:/var/opt/mssql
+    networks:
+      - sql-network
+    restart: unless-stopped
+
+  sql-secondary:
+    image: mcr.microsoft.com/mssql/server:2019-latest
+    container_name: sql-secondary
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=StrongP@ssw0rd!
+      - MSSQL_AGENT_ENABLED=true
+    ports:
+      - "1434:1433"
+    volumes:
+      - sql-secondary-data:/var/opt/mssql
+    networks:
+      - sql-network
+    restart: unless-stopped
+
+  mssql-tools:
+    image: mcr.microsoft.com/mssql-tools:latest
+    container_name: mssql-tools
+    depends_on:
+      - sql-primary
+      - sql-secondary
+    networks:
+      - sql-network
+    command: sleep infinity
+
+volumes:
+  sql-primary-data:
+  sql-secondary-data:
+
+networks:
+  sql-network:
+    driver: bridge

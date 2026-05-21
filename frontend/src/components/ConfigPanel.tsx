@@ -10,7 +10,8 @@ import {
   Power,
   Settings,
   User,
-  History
+  History,
+  RefreshCw
 } from "lucide-react";
 import {
   Card,
@@ -19,6 +20,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+
 
 interface ConfigPanelProps {
   requiredParams: Parameter[];
@@ -48,11 +50,15 @@ interface ConfigPanelProps {
   onValidate: () => void;
   onTeardown: () => void;
   onDownload: () => void;
+  onDownloadLab?: (labId: number) => void;
+  selectedLabs?: number[];
+  onReset: () => void;
 }
 
 export function ConfigPanel(props: ConfigPanelProps) {
+
   return (
-    <Card className="bg-zinc-900/40 backdrop-blur-3xl border-white/5 flex flex-col shrink-0 rounded-[2rem] shadow-2xl overflow-hidden border">
+    <Card className="bg-zinc-900/40 backdrop-blur-3xl border-white/5 flex flex-col shrink-0 rounded-[2rem] shadow-2xl border">
       <CardHeader className="shrink-0 border-b border-white/5 bg-white/[0.02] px-8 py-6">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-amber-500/10 rounded-xl">
@@ -159,7 +165,6 @@ export function ConfigPanel(props: ConfigPanelProps) {
           </div>
 
           <div className="flex items-center gap-2 ml-auto">
-            {/* Кнопка ЭКСПОРТ теперь разблокирована, если выбрана хотя бы одна задача */}
             <Button 
               variant="outline" 
               onClick={props.onDownload} 
@@ -185,6 +190,17 @@ export function ConfigPanel(props: ConfigPanelProps) {
             >
               {props.isExecuting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5 mr-1.5" />} Запустить
             </Button>
+
+            {props.onReset && (
+              <Button 
+                variant="ghost"
+                onClick={props.onReset}
+                className="text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl h-10 px-3 text-[9px] font-black uppercase transition-all"
+                title="Сбросить всё"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+              </Button>
+            )}
 
             <Button 
               variant="destructive" 

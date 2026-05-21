@@ -1,9 +1,13 @@
 package com.dbmslabs.services
 
 import com.dbmslabs.models.ExecuteRequest
+import java.io.BufferedOutputStream
 import java.io.File
+import java.io.FileOutputStream
 import java.nio.file.Files
 import java.util.UUID
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.delay
 
@@ -415,6 +419,54 @@ class OrchestrationService(
             println("Error rendering template ${template.templateFile}: ${e.message}")
             e.printStackTrace()
             throw e
+        }
+    }
+
+    fun generateLabSqlZip(labId: Int, parameters: Map<String, String>): ByteArray {
+        val allTasks = taskRepository.getAllTasks()
+        val tasks = allTasks.filter { it.labId == labId }
+        if (tasks.isEmpty()) throw IllegalArgumentException("No tasks found for lab $labId")
+        
+        val workDir = Files.createTempDirectory("lab${labId}-sql").toFile()
+        try {
+            tasks.forEach { task ->
+                task.templates.forEach { template ->
+                    try {
+                        val templateName = template.templateFile
+                        val content = try {
+                            templateService.renderTemplate(templateName, parameters)
+                        } catch (e: Exception) {
+                            "-- Template ${templateName} not found\n-- Task: ${task.title}\nSELECT '-- Stub for ${task.id}' AS Note"
+                        }
+                        val outputFile = File(workDir, template.outputName)
+                        outputFile.writeText(content, Charsets.UTF_8)
+                    } catch (e: Exception) {
+                        println("Warning: Could not render template ${template.templateFile}: ${e.message}")
+                    }
+                }
+            }
+            
+            if (workDir.listFiles()?.isEmpty() != false) {
+                File(workDir, "README.txt").writeText("No templates available for Lab $labId")
+            }
+            
+            val zipFile = File.createTempFile("lab${labId}_scripts", ".zip")
+            zipFile.delete()
+            
+            ZipOutputStream(BufferedOutputStream(FileOutputStream(zipFile))).use { zipOut ->
+                workDir.walkTopDown().filter { it.isFile }.forEach { file ->
+                    val entryName = file.name
+                    zipOut.putNextEntry(ZipEntry(entryName))
+                    file.inputStream().use { it.copyTo(zipOut) }
+                    zipOut.closeEntry()
+                }
+            }
+            
+            val result = zipFile.readBytes()
+            zipFile.delete()
+            return result
+        } finally {
+            workDir.deleteRecursively()
         }
     }
 }

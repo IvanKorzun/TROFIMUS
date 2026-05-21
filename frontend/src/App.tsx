@@ -7,8 +7,7 @@ import { ConfigPanel } from "@/components/ConfigPanel";
 import { TerminalView } from "@/components/TerminalView";
 import { Toaster, toast } from "sonner";
 import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels";
-import { Button } from "@/components/ui/button";
-import { RefreshCw, Database, Activity } from "lucide-react";
+import { Database, Activity } from "lucide-react";
 
 const API_BASE_URL = "/api";
 
@@ -38,7 +37,7 @@ export default function App() {
   const [progress, setProgress] = useState(0);
   const [isAnyTaskExecuted, setIsAnyTaskExecuted] = useState(false);
   const [executedTaskIds, setExecutedTaskIds] = useState<Set<string>>(new Set());
-  const [taskExecutionLogs, setTaskExecutionLogs] = useState<Record<string, string>>({});
+  const [taskExecutionLogs] = useState<Record<string, string>>({});
   const [validationStatus, setValidationStatus] = useState<Record<string, "idle" | "loading" | "success" | "error">>({});
 
   const { terminalRef, scrollToBottom, handleScroll, autoScroll, setAutoScroll } = useTerminal();
@@ -177,6 +176,12 @@ export default function App() {
     return acc;
   }, []);
 
+  const selectedArray = Array.from(selectedTaskIds);
+  const selectedLabsRaw = selectedArray
+    .map(id => tasks.find(t => t.id === id)?.labId)
+    .filter((labId): labId is number => labId !== undefined && labId !== 8);
+  const uniqueLabs = [...new Set(selectedLabsRaw)].sort((a, b) => a - b);
+
 
   const handleExecute = async () => {
     if (selectedTaskIds.size === 0) return;
@@ -268,6 +273,25 @@ export default function App() {
     const b = await res.blob(); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = fn; a.click();
   };
 
+  const handleDownloadLab = async (labId: number) => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/download-lab/${labId}?${new URLSearchParams(parameters).toString()}`);
+      if (!res.ok) {
+        const err = await res.text();
+        toast.error("Ошибка: " + err);
+        return;
+      }
+      const blob = await res.blob();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `lab${labId}_ssms_scripts.zip`;
+      a.click();
+      toast.success(`Скачаны скрипты лабы ${labId}`);
+    } catch (e) { 
+      toast.error("Ошибка скачивания"); 
+    }
+  };
+
   const handleConsoleExecute = async () => {
     setIsConsoleExecuting(true);
     setConsoleLogs(p => [...p, { type: "text", content: `\n> EXEC @ ${consoleTarget}` }]);
@@ -309,16 +333,6 @@ export default function App() {
             </div>
           </div>
         </div>
-
-        <div className="flex items-center gap-4">
-          <Button
-            variant="ghost"
-            className="text-zinc-500 hover:text-amber-400 hover:bg-amber-500/5 h-8 px-3 rounded-xl border border-white/5 text-[10px] font-bold uppercase"
-            onClick={handleResetAll}
-          >
-            <RefreshCw className="w-3 h-3 mr-2" /> Сброс
-          </Button>
-        </div>
       </header>
 
       {/* ОСНОВНАЯ ОБЛАСТЬ */}
@@ -326,7 +340,7 @@ export default function App() {
         <PanelGroup direction="horizontal" className="h-full gap-4">
           
           {/* ЛЕВАЯ ЧАСТЬ (РАБОЧАЯ ЗОНА СО СКРОЛЛОМ) */}
-          <Panel defaultSize={72} minSize={40}>
+          <Panel defaultSize={75} minSize={50}>
             {/* Добавляем overflow-y-auto сюда, чтобы эта колонка могла листаться вниз */}
             <div className="h-full flex flex-col gap-4 overflow-y-auto custom-scrollbar pr-2">
               <ConfigPanel
@@ -355,6 +369,9 @@ export default function App() {
                 onValidate={handleValidate}
                 onTeardown={handleTeardown}
                 onDownload={handleDownloadReport}
+                onDownloadLab={handleDownloadLab}
+                selectedLabs={uniqueLabs}
+                onReset={handleResetAll}
               />
               
               {/* Терминал - сделаем его фиксированным снизу или разрешим ему растягиваться */}
@@ -389,8 +406,8 @@ export default function App() {
 
           <PanelResizeHandle className="w-1 bg-white/5 hover:bg-amber-500/20 rounded-full transition-all" />
 
-          {/* ПРАВАЯ ЧАСТЬ (ВЫБОР ЗАДАЧ) */}
-          <Panel defaultSize={28} minSize={20}>
+          {/* ПРАВАЯ ЧАСТЬ (ИНФОРМАЦИЯ) */}
+          <Panel defaultSize={25} minSize={15}>
             <div className="h-full bg-zinc-900/30 backdrop-blur-md rounded-[1.5rem] border border-white/5 shadow-2xl overflow-hidden">
               <TaskSelector
                 tasks={tasks}
@@ -399,6 +416,7 @@ export default function App() {
                 validationStatus={validationStatus}
                 onTaskToggle={handleTaskToggle}
                 onLabToggle={handleLabToggle}
+                onDownloadLab={handleDownloadLab}
               />
             </div>
           </Panel>

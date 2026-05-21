@@ -210,5 +210,33 @@ fun Route.taskRoutes(
                 call.respond(HttpStatusCode.InternalServerError, e.message ?: "Error")
             }
         }
+
+        get("/download-lab/{labId}") {
+            try {
+                val labId = call.parameters["labId"]?.toIntOrNull() 
+                    ?: throw IllegalArgumentException("Invalid labId")
+                
+                if (labId !in 1..7) {
+                    call.respond(HttpStatusCode.BadRequest, "Only labs 1-7 are supported")
+                    return@get
+                }
+                
+                val paramsMap = mutableMapOf<String, String>()
+                call.request.queryParameters.forEach { key, values ->
+                    paramsMap[key] = values.firstOrNull() ?: ""
+                }
+                val zipBytes = orchestrationService.generateLabSqlZip(labId, paramsMap)
+                
+                call.response.header(
+                    HttpHeaders.ContentDisposition,
+                    ContentDisposition.Attachment.withParameter(ContentDisposition.Parameters.FileName, "lab${labId}_ssms_scripts.zip").toString()
+                )
+                call.respondBytes(zipBytes, ContentType.Application.Zip)
+            } catch (e: Exception) {
+                println("Download Lab Error: ${e.message}")
+                e.printStackTrace()
+                call.respond(HttpStatusCode.InternalServerError, e.message ?: "Error")
+            }
+        }
     }
 }
